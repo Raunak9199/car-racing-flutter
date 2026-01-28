@@ -1,8 +1,9 @@
 import 'package:flame/components.dart';
 import 'package:flutter/material.dart';
+import '../racing_game.dart';
 import '../utils/constants.dart';
 
-class Road extends Component {
+class Road extends PositionComponent with HasGameReference<RacingGame> {
   late RectangleComponent roadBackground;
   final List<LaneMarking> laneMarkings = [];
 
@@ -22,6 +23,9 @@ class Road extends Component {
 
     // Create lane markings
     _createLaneMarkings();
+
+    // Create side decorations
+    _createDecorations();
   }
 
   void _createLaneMarkings() {
@@ -42,9 +46,68 @@ class Road extends Component {
       }
     }
   }
+
+  void _createDecorations() {
+    final roadLeft = (GameConstants.gameWidth - GameConstants.roadWidth) / 2;
+    final roadRight = roadLeft + GameConstants.roadWidth;
+
+    // Add trees/bushes on both sides
+    for (int i = 0; i < 10; i++) {
+      // Left side
+      add(
+        ScrollingDecoration(
+          position: Vector2(
+            game.random.nextDouble() * (roadLeft - 20),
+            i * 100.0,
+          ),
+        ),
+      );
+      // Right side
+      add(
+        ScrollingDecoration(
+          position: Vector2(
+            roadRight +
+                10 +
+                game.random.nextDouble() *
+                    (GameConstants.gameWidth - roadRight - 30),
+            i * 100.0 + 50,
+          ),
+        ),
+      );
+    }
+  }
 }
 
-class LaneMarking extends PositionComponent {
+class ScrollingDecoration extends PositionComponent
+    with HasGameReference<RacingGame> {
+  ScrollingDecoration({required Vector2 position}) : super(position: position);
+
+  @override
+  Future<void> onLoad() async {
+    await super.onLoad();
+    size = Vector2(20, 20);
+
+    // Draw a simple bush/tree
+    final paint = Paint()..color = Colors.green[800]!;
+    add(CircleComponent(radius: 10, paint: paint));
+    add(CircleComponent(radius: 7, position: Vector2(3, -5), paint: paint));
+    add(CircleComponent(radius: 7, position: Vector2(-3, -5), paint: paint));
+  }
+
+  @override
+  void update(double dt) {
+    super.update(dt);
+    if (game.isGameOver || game.isPaused) return;
+
+    position.y += GameConstants.roadScrollSpeed * dt;
+
+    if (position.y > GameConstants.gameHeight) {
+      position.y = -20;
+    }
+  }
+}
+
+class LaneMarking extends PositionComponent with HasGameReference<RacingGame> {
   final int lineIndex;
   late RectangleComponent line;
 
@@ -67,6 +130,8 @@ class LaneMarking extends PositionComponent {
   @override
   void update(double dt) {
     super.update(dt);
+
+    if (game.isGameOver || game.isPaused) return;
 
     // Scroll the lane marking downward
     position.y += GameConstants.roadScrollSpeed * dt;

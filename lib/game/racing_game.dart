@@ -14,7 +14,7 @@ import 'ui/score_text.dart';
 import 'utils/constants.dart';
 
 class RacingGame extends FlameGame
-    with HasCollisionDetection, KeyboardEvents, TapDetector {
+    with HasCollisionDetection, KeyboardEvents, TapCallbacks {
   late PlayerCar player;
   late Road road;
   late ScoreText scoreText;
@@ -63,10 +63,6 @@ class RacingGame extends FlameGame
 
     if (isGameOver || isPaused) return;
 
-    // Update score
-    score += (GameConstants.pointsPerSecond * dt).round();
-    scoreText.updateScore(score);
-
     // Spawn enemies
     enemySpawnTimer += dt;
     if (enemySpawnTimer >= GameConstants.enemySpawnInterval) {
@@ -86,26 +82,69 @@ class RacingGame extends FlameGame
     if (difficultyTimer >= GameConstants.difficultyIncreaseInterval) {
       increaseDifficulty();
       difficultyTimer = 0;
+
+      // Log active entities
+      final enemyCount = children.whereType<EnemyCar>().length;
+      final obstacleCount = children.whereType<Obstacle>().length;
+      debugPrint('Active enemies: $enemyCount, obstacles: $obstacleCount');
     }
   }
 
+  void updateScore(int points) {
+    score += points;
+    scoreText.updateScore(score);
+  }
+
   void spawnEnemy() {
+    debugPrint('Spawning enemy - Speed: $currentEnemySpeed, Score: $score');
     final lane = random.nextInt(4); // 4 lanes
     final enemy = EnemyCar(
       lane: lane,
       speed: currentEnemySpeed + random.nextDouble() * 100,
     );
     add(enemy);
+
+    // Chance to spawn another enemy in a different lane as score increase
+    if (score > 1000 && random.nextDouble() < 0.3) {
+      int secondLane;
+      do {
+        secondLane = random.nextInt(4);
+      } while (secondLane == lane);
+
+      final secondEnemy = EnemyCar(
+        lane: secondLane,
+        speed: currentEnemySpeed + random.nextDouble() * 50,
+      );
+      add(secondEnemy);
+    }
   }
 
   void spawnObstacle() {
+    debugPrint('Spawning obstacle - Score: $score');
     final lane = random.nextInt(4);
     final obstacle = Obstacle(lane: lane);
     add(obstacle);
+
+    // Chance to spawn another obstacle
+    if (score > 500 && random.nextDouble() < 0.2) {
+      int secondLane;
+      do {
+        secondLane = random.nextInt(4);
+      } while (secondLane == lane);
+      add(Obstacle(lane: secondLane));
+    }
   }
 
   void increaseDifficulty() {
-    currentEnemySpeed *= GameConstants.speedIncreaseFactor;
+    final oldSpeed = currentEnemySpeed;
+    if (currentEnemySpeed < 800) {
+      // Cap at 800 instead of 1500 for better gameplay
+      currentEnemySpeed *= GameConstants.speedIncreaseFactor;
+      if (currentEnemySpeed > 800) {
+        currentEnemySpeed = 800;
+      }
+    }
+    debugPrint('Difficulty increased: $oldSpeed -> $currentEnemySpeed');
   }
 
   void gameOver() {
@@ -181,7 +220,7 @@ class RacingGame extends FlameGame
   double? _touchStartX;
 
   @override
-  void onTapDown(TapDownInfo info) {
+  void onTapDown(TapDownEvent event) {
     if (isGameOver) return;
 
     if (isPaused) {
@@ -189,14 +228,14 @@ class RacingGame extends FlameGame
       return;
     }
 
-    _touchStartX = info.eventPosition.global.x;
+    _touchStartX = event.canvasPosition.x;
   }
 
   @override
-  void onTapUp(TapUpInfo info) {
+  void onTapUp(TapUpEvent event) {
     if (_touchStartX == null || isGameOver || isPaused) return;
 
-    final touchEndX = info.eventPosition.global.x;
+    final touchEndX = event.canvasPosition.x;
     final difference = touchEndX - _touchStartX!;
 
     // Swipe threshold
@@ -219,7 +258,7 @@ class RacingGame extends FlameGame
   }
 
   @override
-  void onTapCancel() {
+  void onTapCancel(TapCancelEvent event) {
     _touchStartX = null;
   }
 }

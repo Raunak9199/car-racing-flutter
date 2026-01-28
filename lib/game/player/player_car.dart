@@ -1,26 +1,24 @@
 import 'package:flame/collisions.dart';
 import 'package:flame/components.dart';
-import 'package:flutter/material.dart';
 import '../racing_game.dart';
 import '../utils/constants.dart';
 import '../world/enemy_car.dart';
 import '../world/obstacle.dart';
 
-class PlayerCar extends PositionComponent
-    with HasGameRef<RacingGame>, CollisionCallbacks {
+class PlayerCar extends SpriteComponent
+    with HasGameReference<RacingGame>, CollisionCallbacks {
   int currentLane = 1; // 0-3 lanes
   bool isMoving = false;
   Vector2? targetPosition;
-
-  late RectangleComponent carBody;
-  late RectangleComponent carWindow;
-  late RectangleComponent leftWheel;
-  late RectangleComponent rightWheel;
 
   @override
   Future<void> onLoad() async {
     await super.onLoad();
 
+    // Load sprite
+    sprite = await game.loadSprite('Audi.png');
+
+    // Set size
     size = Vector2(GameConstants.playerCarWidth, GameConstants.playerCarHeight);
 
     // Calculate initial position (centered in lane 1)
@@ -34,61 +32,8 @@ class PlayerCar extends PositionComponent
 
     anchor = Anchor.topLeft;
 
-    // Draw car
-    _drawCar();
-
     // Add collision detection
     add(RectangleHitbox(size: size * 0.8, position: size * 0.1));
-  }
-
-  void _drawCar() {
-    // Car body
-    carBody = RectangleComponent(
-      size: Vector2(size.x, size.y * 0.7),
-      position: Vector2(0, size.y * 0.15),
-      paint: Paint()..color = GameConstants.playerCarColor,
-    );
-    add(carBody);
-
-    // Car window
-    carWindow = RectangleComponent(
-      size: Vector2(size.x * 0.7, size.y * 0.25),
-      position: Vector2(size.x * 0.15, size.y * 0.2),
-      paint: Paint()..color = Colors.lightBlueAccent,
-    );
-    add(carWindow);
-
-    // Left wheel
-    leftWheel = RectangleComponent(
-      size: Vector2(size.x * 0.2, size.y * 0.25),
-      position: Vector2(0, size.y * 0.1),
-      paint: Paint()..color = Colors.black,
-    );
-    add(leftWheel);
-
-    // Right wheel
-    rightWheel = RectangleComponent(
-      size: Vector2(size.x * 0.2, size.y * 0.25),
-      position: Vector2(size.x * 0.8, size.y * 0.1),
-      paint: Paint()..color = Colors.black,
-    );
-    add(rightWheel);
-
-    // Bottom wheels
-    add(
-      RectangleComponent(
-        size: Vector2(size.x * 0.2, size.y * 0.25),
-        position: Vector2(0, size.y * 0.65),
-        paint: Paint()..color = Colors.black,
-      ),
-    );
-    add(
-      RectangleComponent(
-        size: Vector2(size.x * 0.2, size.y * 0.25),
-        position: Vector2(size.x * 0.8, size.y * 0.65),
-        paint: Paint()..color = Colors.black,
-      ),
-    );
   }
 
   void moveLeft() {
@@ -140,7 +85,7 @@ class PlayerCar extends PositionComponent
     super.onCollision(intersectionPoints, other);
 
     if (other is EnemyCar || other is Obstacle) {
-      gameRef.gameOver();
+      game.gameOver();
     }
   }
 

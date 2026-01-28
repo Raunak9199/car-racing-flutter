@@ -5,12 +5,14 @@ A fun and addictive 2D car racing game built with Flutter and Flame!
 ## 🎮 Game Features
 
 - **Simple Controls**: Tap left/right side of screen or use arrow keys
+- **High-Quality Sprites**: Realistic top-down car sprites for player and enemies
 - **Smooth Gameplay**: Responsive car movement with lane switching
-- **Progressive Difficulty**: Game gets harder as your score increases
-- **Collision Detection**: Avoid enemy cars and obstacles
+- **Animated Enemies**: Police and Ambulance with flashing lights
+- **Dynamic World**: Scrolling side decorations (trees/bushes)
+- **Progressive Difficulty**: Multiple spawns and increasing speed
+- **Collision Detection**: Avoid enemy cars and realistic traffic cones
+- **Premium UI**: Modern glassmorphic pause and game over screens
 - **Score System**: Earn points based on survival time
-- **Pause & Resume**: Take a break anytime
-- **Beautiful UI**: Clean game over and pause screens
 
 ## 🚀 How to Run
 

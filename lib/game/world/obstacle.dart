@@ -1,12 +1,12 @@
 import 'package:flame/collisions.dart';
 import 'package:flame/components.dart';
-import 'package:flutter/material.dart';
+import '../racing_game.dart';
 import '../utils/constants.dart';
 
-class Obstacle extends PositionComponent with CollisionCallbacks {
+class Obstacle extends SpriteComponent
+    with HasGameReference<RacingGame>, CollisionCallbacks {
   final int lane;
-
-  late PolygonComponent triangle;
+  bool scored = false;
 
   Obstacle({required this.lane});
 
@@ -14,6 +14,7 @@ class Obstacle extends PositionComponent with CollisionCallbacks {
   Future<void> onLoad() async {
     await super.onLoad();
 
+    sprite = await game.loadSprite('obstacle.png');
     size = Vector2(GameConstants.obstacleWidth, GameConstants.obstacleHeight);
 
     // Calculate position based on lane
@@ -30,44 +31,24 @@ class Obstacle extends PositionComponent with CollisionCallbacks {
 
     anchor = Anchor.topLeft;
 
-    // Draw obstacle as a warning cone/triangle
-    _drawObstacle();
-
     // Add collision detection
     add(RectangleHitbox(size: size * 0.8, position: size * 0.1));
-  }
-
-  void _drawObstacle() {
-    // Draw a cone-like obstacle
-    final cone = PolygonComponent([
-      Vector2(size.x / 2, 0), // Top center
-      Vector2(0, size.y), // Bottom left
-      Vector2(size.x, size.y), // Bottom right
-    ], paint: Paint()..color = GameConstants.obstacleColor);
-    add(cone);
-
-    // Add stripes to make it look like a traffic cone
-    final stripe1 = RectangleComponent(
-      size: Vector2(size.x * 0.8, size.y * 0.15),
-      position: Vector2(size.x * 0.1, size.y * 0.3),
-      paint: Paint()..color = Colors.white,
-    );
-    add(stripe1);
-
-    final stripe2 = RectangleComponent(
-      size: Vector2(size.x * 0.6, size.y * 0.15),
-      position: Vector2(size.x * 0.2, size.y * 0.6),
-      paint: Paint()..color = Colors.white,
-    );
-    add(stripe2);
   }
 
   @override
   void update(double dt) {
     super.update(dt);
 
+    if (game.isGameOver || game.isPaused) return;
+
     // Move downward
     position.y += GameConstants.obstacleSpeed * dt;
+
+    // Score if passed the player
+    if (!scored && position.y > game.player.position.y) {
+      scored = true;
+      game.updateScore(5);
+    }
 
     // Remove when off screen
     if (position.y > GameConstants.gameHeight + size.y) {
